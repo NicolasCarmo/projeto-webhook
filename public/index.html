@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Plataforma de Relato de Incêndios</title>
+  <style>
+    :root {
+      --bg1: #2b0000;
+      --bg2: #b71c1c;
+      --accent: #ffcc80;
+      --white: #ffffff;
+      --card-bg: rgba(20, 20, 20, 0.75);
+      --border-soft: rgba(255, 255, 255, 0.12);
+      --text-soft: #e0e0e0;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.5);
+      --radius-xl: 18px;
+      --transition-fast: 0.18s ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: radial-gradient(circle at top, #ff7043 0, #2b0000 35%, #000000 100%);
+      color: var(--white);
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Fundo com brilho animado */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 160, 122, 0.35), transparent 55%),
+        radial-gradient(circle at 85% 80%, rgba(244, 81, 30, 0.4), transparent 55%);
+      opacity: 0.65;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: glowMove 20s ease-in-out infinite alternate;
+      z-index: -2;
+    }
+
+    @keyframes glowMove {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(10px, -16px, 0) scale(1.02); }
+      100% { transform: translate3d(-8px, 12px, 0) scale(1.03); }
+    }
+
+    /* Cursor customizado */
+    .cursor-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+      z-index: 999;
+      transition: transform 0.08s ease-out, opacity 0.2s;
+    }
+
+    .cursor-dot--active {
+      transform: translate(-50%, -50%) scale(1.8);
+      border-color: var(--accent);
+      opacity: 0.8;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1120px;
+      backdrop-filter: blur(18px);
+      background: linear-gradient(
+        135deg,
+        rgba(15, 15, 15, 0.92),
+        rgba(35, 0, 0, 0.85)
+      );
+      border-radius: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-soft);
+      padding: 22px 24px 26px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-container::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      background:
+        radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.06), transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.04), transparent 60%);
+      opacity: 0.85;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    .app-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(183, 28, 28, 0.15);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent);
+      border: 1px solid rgba(255, 204, 128, 0.25);
+      width: fit-content;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #ff5252;
+      box-shadow: 0 0 8px rgba(255, 82, 82, 0.95);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.55; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 span.icon {
+      font-size: 26px;
+    }
+
+    .header-sub {
+      font-size: 13px;
+      color: var(--text-soft);
+      max-width: 460px;
+    }
+
+    .header-right {
+      text-align: right;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.12), transparent 60%);
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip span.icon {
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .header-right {
+        text-align: left;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-soft);
+      padding: 16px 16px 14px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      transform: translateY(0);
+      transition:
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        border-color var(--transition-fast),
+        background 0.25s;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.08), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(20, 20, 20, 0.92);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card h2 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h2 span.icon {
+      font-size: 20px;
+    }
+
+    .card p,
+    .card small {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.04),
+        rgba(255, 255, 255, 0.16),
+        rgba(255, 255, 255, 0.04)
+      );
+      margin: 10px 0 12px;
+    }
+
+    label {
+      display: block;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(10, 10, 10, 0.85);
+      color: var(--white);
+      font-size: 13px;
+      outline: none;
+      transition:
+        border-color var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background 0.2s,
+        transform 0.12s ease-out;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(255, 204, 128, 0.9);
+      box-shadow: 0 0 0 1px rgba(255, 204, 128, 0.6);
+      background: rgba(20, 20, 20, 0.98);
+      transform: translateY(-1px);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+      max-height: 160px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .field-row > div {
+      flex: 1;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      outline: none;
+      transform: translateY(0);
+      transition:
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background 0.2s,
+        color 0.2s;
+    }
+
+    button .btn-icon {
+      font-size: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff7043, #ffb74d);
+      color: #1b0b00;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
+      background: linear-gradient(135deg, #ff8a65, #ffe082);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: #f5f5f5;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.9);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+    }
+
+    .status {
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .status.ok {
+      color: #c8e6c9;
+    }
+
+    .status.error {
+      color: #ffcdd2;
+    }
+
+    pre {
+      margin-top: 8px;
+      background: radial-gradient(circle at top, #1b1b1b, #050505);
+      color: #e0e0e0;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      max-height: 150px;
+      overflow: auto;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .resumo {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .lista-incendios {
+      margin-top: 4px;
+      max-height: 260px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .incidente {
+      border-radius: 12px;
+      padding: 10px 10px 9px;
+      margin-bottom: 8px;
+      background: linear-gradient(
+        135deg,
+        rgba(60, 9, 9, 0.92),
+        rgba(22, 22, 22, 0.95)
+      );
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      transition: transform 0.14s ease-out, box-shadow 0.14s;
+    }
+
+    .incidente:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .incidente::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border-left: 3px solid rgba(255, 204, 128, 0.9);
+      opacity: 0.9;
+    }
+
+    .incidente-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .incidente-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .incidente-id-local {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .incidente-meta {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .origem {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .descr {
+      font-size: 12px;
+      margin-top: 4px;
+      color: var(--text-soft);
+    }
+
+    .contato {
+      font-size: 11px;
+      margin-top: 2px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fff;
+    }
+
+    .tag-baixa { background: #2e7d32; }
+    .tag-media { background: #f9a825; }
+    .tag-alta { background: #ef6c00; }
+    .tag-critica { background: #c62828; }
+
+    .tag-origem {
+      border-radius: 999px;
+      padding: 2px 7px;
+      border: 1px solid rgba(255, 255, 255, 0.23);
+      background: rgba(0, 0, 0, 0.4);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+
+  <div class="app-container">
+    <div class="app-inner">
+      <header class="header">
+        <div class="header-left">
+          <div class="badge-live">
+            <span class="dot-live"></span>
+            Monitoramento em tempo real
+          </div>
+          <h1>
+            <span class="icon">🔥</span>
+            Plataforma de Relato de Incêndios
+          </h1>
+          <p class="header-sub">
+            Registre focos de incêndio, receba orientações de segurança por e-mail
+            e acompanhe os relatos enviados pela população em tempo real.
+          </p>
+        </div>
+        <div class="header-right">
+          <div class="chip">
+            <span class="icon">🌐</span>
+            Front-end + Back-end + E-mail automático
+          </div>
+          <div style="margin-top:6px; font-size:11px;">
+            Ambiente de demonstração<br/>
+            <span style="opacity:.75;">Dados ficam apenas em memória do servidor.</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="grid">
+        <!-- COLUNA ESQUERDA: FORMULÁRIO -->
+        <section class="card">
+          <h2><span class="icon">📝</span> Relatar incêndio</h2>
+          <div class="divider"></div>
+
+          <p style="margin-bottom:6px;">
+            Preencha os dados do incidente. Se informar um e-mail, você receberá
+            automaticamente uma mensagem confirmando que o <strong>relato foi recebido</strong>
+            e que <strong>um caminhão de bombeiro já está a caminho do local informado</strong>.
+          </p>
+
+          <label for="local">Local *</label>
+          <input id="local" type="text" placeholder="Ex: Macapá - Alvorada, Rua 08, próximo ao mercado" />
+
+          <div class="field-row">
+            <div>
+              <label for="intensidade">Intensidade *</label>
+              <select id="intensidade">
+                <option value="">Selecione...</option>
+                <option value="BAIXA">Baixa</option>
+                <option value="MEDIA">Média</option>
+                <option value="ALTA">Alta</option>
+                <option value="CRITICA">Crítica</option>
+              </select>
+            </div>
+            <div>
+              <label for="contato">E-mail para contato</label>
+              <input id="contato" type="email" placeholder="seuemail@exemplo.com" />
+            </div>
+          </div>
+
+          <label for="descricao">Descrição</label>
+          <textarea id="descricao" placeholder="Fumaça densa, chamas altas, direção do vento, pessoas no local..."></textarea>
+
+          <button class="btn-primary" id="btnEnviarForm">
+            <span class="btn-icon">🚒</span>
+            Enviar relato
+          </button>
+
+          <div class="status" id="statusForm"></div>
+        </section>
+
+        <!-- COLUNA DIREITA: INFORMAÇÕES EXTRAS -->
+        <section class="card">
+          <h2><span class="icon">ℹ️</span> Informações importantes</h2>
+          <div class="divider"></div>
+
+          <p>
+            Esta plataforma simula o fluxo completo de resposta a incêndios:
+            envio do relato, processamento no servidor e confirmação automática
+            por e-mail para o cidadão.
+          </p>
+
+          <ul style="margin-top:10px; margin-left:18px; font-size:13px; color:var(--text-soft); line-height:1.4;">
+            <li>O sistema registra cada ocorrência com horário, local, intensidade e contato.</li>
+            <li>Quando há e-mail informado, é enviada uma mensagem orientando como agir em segurança.</li>
+            <li>Os dados exibidos aqui são apenas para demonstração e não acionam serviços reais.</li>
+          </ul>
+
+          <div class="divider"></div>
+
+          <p style="font-size:12px; margin-top:6px;">
+            <strong>Dica:</strong> use esse layout como base para um TCC, trabalho de disciplina
+            ou PoC de integração entre front-end, back-end e serviços externos
+            (envio de e-mail, notificações, dashboards etc.).
+          </p>
+        </section>
+      </main>
+
+      <!-- LISTA DE INCIDENTES -->
+      <section class="card">
+        <div class="list-header">
+          <h2><span class="icon">📋</span> Incêndios registrados</h2>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btn-secondary" id="btnAtualizarLista" style="padding:7px 14px;font-size:12px;">
+              <span class="btn-icon">🔄</span>
+              Atualizar
+            </button>
+          </div>
+        </div>
+
+        <p class="resumo" id="resumoLista">Carregando...</p>
+
+        <div class="lista-incendios" id="listaIncendios"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Cursor animado
+    (function () {
+      const dot = document.getElementById('cursorDot');
+      let activeTimeout = null;
+
+      document.addEventListener('mousemove', (e) => {
+        dot.style.left = e.clientX + 'px';
+        dot.style.top = e.clientY + 'px';
+      });
+
+      const activate = () => {
+        dot.classList.add('cursor-dot--active');
+        clearTimeout(activeTimeout);
+        activeTimeout = setTimeout(() => {
+          dot.classList.remove('cursor-dot--active');
+        }, 180);
+      };
+
+      document.addEventListener('mousedown', activate);
+      document.querySelectorAll('button, input, select, textarea').forEach(el => {
+        el.addEventListener('mouseenter', () => dot.classList.add('cursor-dot--active'));
+        el.addEventListener('mouseleave', () => dot.classList.remove('cursor-dot--active'));
+      });
+    })();
+
+    const statusForm = document.getElementById('statusForm');
+    const listaIncendios = document.getElementById('listaIncendios');
+    const resumoLista = document.getElementById('resumoLista');
+
+    function setStatus(el, msg, type = '') {
+      el.textContent = msg || '';
+      el.classList.remove('ok', 'error');
+      if (type) el.classList.add(type);
+    }
+
+    function tagIntensidade(intensidade) {
+      if (!intensidade) return '';
+      const val = intensidade.toUpperCase();
+      let classe = 'tag-baixa';
+      if (val === 'MEDIA') classe = 'tag-media';
+      else if (val === 'ALTA') classe = 'tag-alta';
+      else if (val === 'CRITICA') classe = 'tag-critica';
+      return `<span class="tag ${classe}">${val}</span>`;
+    }
+
+    async function carregarIncendios() {
+      try {
+        const resp = await fetch('/api/incendios');
+        const data = await resp.json();
+        if (!data.ok) {
+          resumoLista.textContent = 'Erro ao carregar incidentes.';
+          return;
+        }
+
+        resumoLista.textContent = `Total de incidentes registrados: ${data.total}`;
+        listaIncendios.innerHTML = '';
+
+        if (data.total === 0) {
+          listaIncendios.innerHTML = '<p style="font-size:13px;color:#e0e0e0;">Nenhum incidente registrado ainda.</p>';
+          return;
+        }
+
+        data.incidents.forEach(inc => {
+          const div = document.createElement('div');
+          div.className = 'incidente';
+
+          const dt = new Date(inc.dataHora);
+          const hora = dt.toLocaleString('pt-BR');
+
+          div.innerHTML = `
+            <div class="incidente-inner">
+              <div class="incidente-top">
+                <div class="incidente-id-local">
+                  #${inc.id} — ${inc.local} ${tagIntensidade(inc.intensidade)}
+                </div>
+                <div class="incidente-meta">
+                  <span class="tag-origem">${inc.origem}</span>
+                  <span>${hora}</span>
+                </div>
+              </div>
+              ${inc.descricao ? `<div class="descr">${inc.descricao}</div>` : ''}
+              ${inc.contato ? `<div class="contato">Contato: ${inc.contato}</div>` : ''}
+            </div>
+          `;
+          listaIncendios.appendChild(div);
+        });
+      } catch (err) {
+        console.error(err);
+        resumoLista.textContent = 'Erro ao listar incidentes.';
+      }
+    }
+
+    document.getElementById('btnEnviarForm').onclick = async () => {
+      const local = document.getElementById('local').value.trim();
+      const intensidade = document.getElementById('intensidade').value;
+      const descricao = document.getElementById('descricao').value.trim();
+      const contato = document.getElementById('contato').value.trim();
+
+      setStatus(statusForm, 'Enviando relato...', '');
+
+      try {
+        const resp = await fetch('/api/incendios', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ local, intensidade, descricao, contato })
+        });
+
+        const data = await resp.json();
+
+        if (!data.ok) {
+          setStatus(statusForm, data.message || 'Falha ao registrar relato.', 'error');
+          return;
+        }
+
+        setStatus(statusForm, data.message || 'Relato registrado com sucesso!', 'ok');
+
+        document.getElementById('local').value = '';
+        document.getElementById('intensidade').value = '';
+        document.getElementById('descricao').value = '';
+        document.getElementById('contato').value = '';
+
+        carregarIncendios();
+      } catch (err) {
+        console.error(err);
+        setStatus(statusForm, 'Erro ao enviar relato: ' + err.message, 'error');
+      }
+    };
+
+    document.getElementById('btnAtualizarLista').onclick = carregarIncendios;
+
+    carregarIncendios();
+  </script>
+</body>
+</html>
+
